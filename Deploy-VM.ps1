@@ -1,4 +1,5 @@
 <#
+This script is build by Rajasegar Nadar for Chevron
 .SYNOPSIS
     Script to deploy a new Virtual Machine in vCenter interactively.
 
@@ -49,7 +50,8 @@ Function Get-UserSelection {
         $inputStr = Read-Host "Select an option (0-$($Options.Count - 1))"
         if ([int]::TryParse($inputStr, [ref]$selectedIndex) -and $selectedIndex -ge 0 -and $selectedIndex -lt $Options.Count) {
             return $Options[$selectedIndex]
-        } else {
+        }
+        else {
             Write-Warning "Invalid selection. Please enter a valid number."
             $selectedIndex = -1
         }
@@ -91,11 +93,12 @@ Function Create-NewVM {
     Write-Host "Creating new blank VM: $VMName..." -ForegroundColor Cyan
     try {
         $vm = New-VM -Name $VMName -Location $Folder -ResourcePool $ResourcePool -Datastore $Datastore `
-               -NumCpu $CpuCount -MemoryGB $MemoryGB -DiskGB $DiskSizeGB -DiskStorageFormat $DiskStorageFormat `
-               -GuestId $GuestOS -NetworkName $Network.Name -RunAsync:$false
+            -NumCpu $CpuCount -MemoryGB $MemoryGB -DiskGB $DiskSizeGB -DiskStorageFormat $DiskStorageFormat `
+            -GuestId $GuestOS -NetworkName $Network.Name -RunAsync:$false
         Write-Host "VM '$VMName' created successfully." -ForegroundColor Green
         return $vm
-    } catch {
+    }
+    catch {
         Write-Error "Failed to create new VM '$VMName'. Error: $_"
         throw
     }
@@ -117,14 +120,15 @@ Function Clone-FromTemplate {
     Write-Host "Cloning VM '$VMName' from template '$($Template.Name)'..." -ForegroundColor Cyan
     try {
         $vm = New-VM -Name $VMName -Template $Template -Location $Folder -ResourcePool $ResourcePool -Datastore $Datastore `
-               -DiskStorageFormat $DiskStorageFormat -RunAsync:$false
+            -DiskStorageFormat $DiskStorageFormat -RunAsync:$false
         
         Write-Host "Applying hardware settings (CPU: $CpuCount, RAM: ${MemoryGB}GB, Network: $($Network.Name))...." -ForegroundColor Cyan
         
         $networkAdapter = Get-NetworkAdapter -VM $vm
         if ($networkAdapter) {
             Set-NetworkAdapter -NetworkAdapter $networkAdapter -NetworkName $Network.Name -Confirm:$false | Out-Null
-        } else {
+        }
+        else {
             New-NetworkAdapter -VM $vm -NetworkName $Network.Name -StartConnected -Type Vmxnet3 | Out-Null
         }
 
@@ -132,7 +136,8 @@ Function Clone-FromTemplate {
 
         Write-Host "VM '$VMName' cloned and configured successfully." -ForegroundColor Green
         return $vm
-    } catch {
+    }
+    catch {
         Write-Error "Failed to clone VM from template. Error: $_"
         throw
     }
@@ -190,7 +195,8 @@ try {
     if ($deployType -eq "Clone from Template") {
         $templates = Get-Template -Location $selectedDatacenter | Sort-Object Name
         $selectedTemplate = Get-UserSelection -PromptMessage "Select a Template" -Options @($templates)
-    } else {
+    }
+    else {
         $guestOS = Read-Host "Enter Guest OS Identifier (e.g., windows9Server64Guest, rhel8_64Guest)"
     }
 
@@ -246,7 +252,8 @@ try {
             -MemoryGB ([int]$memoryGB) `
             -DiskStorageFormat $selectedDiskFormat `
             -Network $selectedNetwork
-    } else {
+    }
+    else {
         $newVm = Create-NewVM -VMName $vmName `
             -Folder $selectedFolder `
             -ResourcePool $selectedResourcePool `
@@ -268,9 +275,11 @@ try {
 
     Write-Host "`nDeployment completed successfully." -ForegroundColor Green
 
-} catch {
+}
+catch {
     Write-Error "An error occurred during script execution: $_"
-} finally {
+}
+finally {
     if ($global:DefaultVIServers) {
         Write-Host "Disconnecting from vCenter..." -ForegroundColor Cyan
         Disconnect-VIServer -Server * -Confirm:$false -Force | Out-Null
